@@ -1,0 +1,17 @@
+{
+  "contract": "CC3EN4UHPHIZBP5YUNOAWTMCVGTG3SYL4Z577WSICRB3KEAYOWHNY4MS",
+  "wasm": "36fd2189f17ae6097699588a116dadc91083224b17bff8c532c39ba71bc3a97d",
+  "deployer": "GAQOFCJOUR4CFAAZEQI7Y7GFNZ2ELQEH5UFBUQKIAVDKYMZXNOLVF5NY",
+  "transactions": {
+    "upload": {
+      "hash": "2b02987fbc86769c1414729a8158820f1ba9eeaf3fc2a6269fa7245474a6ee3c",
+      "ledger": 6293499,
+      "status": "SUCCESS"
+    },
+    "deploy": {
+      "hash": "92fd797bba3291fbfe48302968047f2e5985b9a4f34d6be76c24049134ec99c4",
+      "ledger": 6293500,
+      "status": "SUCCESS"
+    }
+  }
+}

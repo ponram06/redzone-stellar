@@ -31,3 +31,4 @@ contracts/.v4-proofs.json
 deploy/qday-lab/
 
 /stellar/latest.json
+/stellar/*.local.json
