@@ -6,7 +6,10 @@
   "scripts": {
     "test": "tsx --test *.test.ts",
     "demo": "tsx demo.ts",
-    "verify": "tsx verify.ts"
+    "verify": "tsx verify.ts",
+    "escrow": "tsx escrow-testnet.ts",
+    "deploy": "tsx deploy.ts",
+    "check": "tsx check-escrow.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0",

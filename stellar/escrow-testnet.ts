@@ -41,6 +41,7 @@ const initialPlayer = await balance(player);
 await reject("zero", fund(1, deadline, 0n), 1);
 await reject("negative", fund(1, deadline, -1n), 1);
 await reject("overLimit", fund(1, deadline, 1n << 63n), 1);
+await reject("insufficientBalance", fund(1, deadline, 1000000000000n), 10); // native asset contract
 await reject("past", fund(1, start), 2);
 await reject("tooLong", fund(1, start + 200000), 2);
 await reject("self", fund(1, deadline, 1n, sponsor), 3);
