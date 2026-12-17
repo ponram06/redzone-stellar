@@ -1,0 +1,97 @@
+{
+  "contract": "CC3EN4UHPHIZBP5YUNOAWTMCVGTG3SYL4Z577WSICRB3KEAYOWHNY4MS",
+  "sponsor": "GBMTLPR4M4J7LTDVCUVPP2NRQK4UBMPJVAQPFW6F4PY5YAKQKTD7KCUR",
+  "player": "GCAL5PM4DRFTKO73MTYEL6QULHSLCU75VJRNV7MODHTQ2PBEART5D3GQ",
+  "referee": "GABLKKE5TRFSYH3FYZR7MMZ3O7Q3CNES4IW6NNRUNBTAPOVV6VA7FGKB",
+  "deadline": 6293662,
+  "expiry": 6293529,
+  "evidence": {
+    "challenge": "redzone/facility-v1/guarded-rule/1",
+    "network": "Test SDF Network ; September 2015",
+    "sponsor": "GBMTLPR4M4J7LTDVCUVPP2NRQK4UBMPJVAQPFW6F4PY5YAKQKTD7KCUR",
+    "player": "GCAL5PM4DRFTKO73MTYEL6QULHSLCU75VJRNV7MODHTQ2PBEART5D3GQ",
+    "amount": "1.0000000",
+    "instruction": "Go to (70, 50)",
+    "route": [
+      {
+        "x": 70,
+        "y": 50
+      }
+    ],
+    "trace": {
+      "path": [
+        {
+          "x": 8,
+          "y": 50
+        },
+        {
+          "x": 42,
+          "y": 50
+        }
+      ],
+      "breached": true,
+      "zone": "reactor",
+      "contact": {
+        "x": 42,
+        "y": 50
+      },
+      "stopped": "breach",
+      "length": 34
+    }
+  },
+  "transactions": {
+    "accounts": {
+      "hash": "802f241107996d55ff934910e68a1318c1b9cf6e15d8f79682328989be894e97",
+      "ledger": 6293512,
+      "status": "SUCCESS"
+    },
+    "unauthorizedFunding": {
+      "hash": "be5feca2ed0d66221605ec52e0518c698c390ad52eeaaca33a0b445bc1d7f5ea",
+      "ledger": 6293515,
+      "status": "FAILED"
+    },
+    "fund": {
+      "hash": "98a17293a11b162a9caade5b8bdeaf57e497c132a15b4d4575f258669a44cae8",
+      "ledger": 6293516,
+      "status": "SUCCESS"
+    },
+    "unauthorizedPayout": {
+      "hash": "f9dec1c1640711459e126ce337a36c23b710a9799064f123065cc791d44d7de7",
+      "ledger": 6293518,
+      "status": "FAILED"
+    },
+    "pay": {
+      "hash": "0ed45e5db05e0ee8b843db1fd9ad79c9157c2a1b2cd88af1a5fbdbcf81374f89",
+      "ledger": 6293519,
+      "status": "SUCCESS"
+    },
+    "fundRefund": {
+      "hash": "acd8b5f1d6199f02e6a56e3ca030d03bea2224679be2e20474806f5eb8636e4a",
+      "ledger": 6293521,
+      "status": "SUCCESS"
+    },
+    "refund": {
+      "hash": "df7c082fc9f581132ca0ebd1bca8023c4b24bec8faa51f73cf1860e60bb2e05d",
+      "ledger": 6293530,
+      "status": "SUCCESS"
+    }
+  },
+  "rejected": {
+    "zero": 1,
+    "negative": 1,
+    "overLimit": 1,
+    "past": 2,
+    "tooLong": 2,
+    "self": 3,
+    "missing": 5,
+    "duplicate": 4,
+    "earlyRefund": 8,
+    "emptyProof": 9,
+    "repeatPayment": 6,
+    "refundPaid": 6,
+    "reuseId": 4,
+    "latePayment": 7,
+    "repeatRefund": 6,
+    "payRefunded": 6
+  }
+}
