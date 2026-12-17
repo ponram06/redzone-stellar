@@ -1,7 +1,8 @@
 #![no_std]
 
 use soroban_sdk::{
-    contract, contracterror, contractimpl, contracttype, token, Address, BytesN, Env,
+    contract, contracterror, contractimpl, contracttype, token, xdr::ToXdr, Address, Bytes, BytesN,
+    Env,
 };
 
 // Native Stellar Asset Contract derived from the TESTNET passphrase.
@@ -37,6 +38,7 @@ pub enum State {
 pub struct Bounty {
     pub player: Address,
     pub referee: Address,
+    pub pq_key: BytesN<2592>,
     pub amount: i128,
     pub expiry: u32,
     pub state: State,
@@ -67,6 +69,7 @@ impl Escrow {
         id: u32,
         player: Address,
         referee: Address,
+        pq_key: BytesN<2592>,
         amount: i128,
         expiry: u32,
     ) -> Result<(), Error> {
@@ -98,6 +101,7 @@ impl Escrow {
             &Bounty {
                 player,
                 referee,
+                pq_key,
                 amount,
                 expiry,
                 state: State::Funded,
@@ -109,7 +113,13 @@ impl Escrow {
         Ok(())
     }
 
-    pub fn pay(env: Env, sponsor: Address, id: u32, proof: BytesN<32>) -> Result<(), Error> {
+    pub fn pay(
+        env: Env,
+        sponsor: Address,
+        id: u32,
+        proof: BytesN<32>,
+        signature: BytesN<4627>,
+    ) -> Result<(), Error> {
         let key = (sponsor, id);
         let mut b = open(&env, &key)?;
         if env.ledger().sequence() >= b.expiry {
@@ -119,6 +129,26 @@ impl Escrow {
             return Err(Error::EmptyProof);
         }
         b.referee.require_auth();
+        // The immutable key is selected by the sponsor. Bind the verdict to this
+        // network, contract and unique bounty, even if replay digests coincide.
+        let message = (
+            env.ledger().network_id(),
+            env.current_contract_address(),
+            key.0.clone(),
+            id,
+            b.player.clone(),
+            b.referee.clone(),
+            b.amount,
+            b.expiry,
+            proof.clone(),
+        )
+            .to_xdr(&env);
+        env.crypto().ml_dsa_87_verify(
+            &b.pq_key,
+            &message,
+            &signature,
+            &Bytes::from_slice(&env, b"RedZone/pay/v2"),
+        );
         b.state = State::Paid(proof);
         env.storage().persistent().set(&key, &b);
         send(&env, &env.current_contract_address(), &b.player, b.amount);

@@ -12,6 +12,6 @@ const contract = await submit("deploy", signer, Operation.createCustomContract({
 }));
 assert.match(contract, /^C[A-Z2-7]{55}$/);
 console.log("Deployed", contract);
-writeFileSync("deployment.local.json", JSON.stringify({
+writeFileSync("hybrid.local.json", JSON.stringify({
   contract, wasm: sha(wasm), deployer: signer.publicKey(), transactions
 }, null, 2) + "\n");
