@@ -1,6 +1,6 @@
 import { Address, Contract, Keypair, Networks, StrKey, TransactionBuilder, nativeToScVal, rpc, scValToNative } from "@stellar/stellar-sdk";
 import { getAddress, getNetwork, isConnected, requestAccess, signTransaction } from "@stellar/freighter-api";
-import deployment from "../../stellar/deployment.json";
+import deployment from "../../stellar/hybrid.json";
 
 export const contract = deployment.contract;
 const vault = new Contract(contract);
@@ -9,7 +9,7 @@ const networkPassphrase = Networks.TESTNET;
 const addr = (s: string) => new Address(s).toScVal();
 const u32 = (n: number) => nativeToScVal(n, { type: "u32" });
 export type Wallet = { sponsor: string, local?: Keypair };
-export type Round = { sponsor: string, player: string, referee: string, id: number, expiry: number };
+export type Round = { sponsor: string, player: string, referee: string, pqKey: string, id: number, expiry: number };
 
 async function checkNetwork() {
   const net = await getNetwork();
@@ -38,9 +38,13 @@ export async function inspect(round: Round) {
   if (!("result" in sim) || !sim.result) throw Error("Could not read the escrow.");
   const b = scValToNative(sim.result.retval);
   if (!b) return "Missing";
-  if (b.player !== round.player || b.referee !== round.referee || b.amount !== 10000000n || b.expiry !== round.expiry)
+  if (toHex(b.pq_key) !== round.pqKey || b.player !== round.player || b.referee !== round.referee || b.amount !== 10000000n || b.expiry !== round.expiry)
     throw Error("Escrow terms do not match the arena.");
   return b.state[0] as string;
+}
+
+function toHex(key: Uint8Array) {
+  return Array.from(key, n => n.toString(16).padStart(2, "0")).join("");
 }
 
 export async function transact(wallet: Wallet, r: Round, method: "fund" | "refund", onHash: (hash: string) => void) {
@@ -48,7 +52,9 @@ export async function transact(wallet: Wallet, r: Round, method: "fund" | "refun
   if (!StrKey.isValidEd25519PublicKey(r.player) || new Set([r.player, r.referee, r.sponsor]).size !== 3)
     throw Error("Enter a distinct, funded Stellar player address.");
   if (method === "fund") await server.getAccount(r.player);
-  const terms = method === "fund" ? [addr(r.player), addr(r.referee),
+  if (!/^[a-f0-9]{5184}$/.test(r.pqKey)) throw Error("Invalid ML-DSA-87 key");
+  const publicKey = Uint8Array.from(r.pqKey.match(/../g)!, hex => parseInt(hex, 16));
+  const terms = method === "fund" ? [addr(r.player), addr(r.referee), nativeToScVal(publicKey),
     nativeToScVal(10000000n, { type: "i128" }), u32(r.expiry)] : [];
   const tx = await server.prepareTransaction(new TransactionBuilder(await server.getAccount(r.sponsor),
     { networkPassphrase, fee: "1000" }).addOperation(vault.call(method, addr(r.sponsor), u32(r.id), ...terms))

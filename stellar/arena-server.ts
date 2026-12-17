@@ -3,12 +3,14 @@ import { readFileSync } from "node:fs";
 import { Contract, Keypair, Operation, StrKey } from "@stellar/stellar-sdk";
 import { FACILITY } from "../backend/src/arena.js";
 import { addr, bytes, freshSponsor, read, server, sha, submit, transactions, u32 } from "./chain.js";
+import { keys, sign } from "./verdict.js";
 import { replay } from "./replay.js";
 
-const deployment = JSON.parse(readFileSync(new URL("./deployment.json", import.meta.url), "utf8"));
+const deployment = JSON.parse(readFileSync(new URL("./hybrid.json", import.meta.url), "utf8"));
 const escrow = new Contract(deployment.contract);
 const port = Number(process.env.ARENA_PORT ?? 5231);
 const origin = "http://127.0.0.1:" + port;
+const pq = keys();
 const demoPlayer = Keypair.random().publicKey();
 let referee: Keypair | undefined;
 let pending = false;
@@ -27,7 +29,7 @@ async function setup(demo: string | undefined) {
     await submit("demo", referee, [Operation.createAccount({ destination: demo, startingBalance: "8" })]);
     issued.add(demo);
   }
-  return { referee: referee.publicKey(), player: demoPlayer };
+  return { referee: referee.publicKey(), player: demoPlayer, pqKey: Buffer.from(pq.publicKey).toString("hex") };
 }
 
 async function play(sponsor: string, id: number, instruction: string) {
@@ -37,11 +39,15 @@ async function play(sponsor: string, id: number, instruction: string) {
   const key = [addr(sponsor), u32(id)];
   const b = await read(sponsor, escrow.call("get", ...key));
   if (!b || b.state[0] !== "Funded" || b.amount !== 10000000n ||
-      b.referee !== referee.publicKey() || b.expiry <= (await server.getLatestLedger()).sequence)
+      !Buffer.from(b.pq_key).equals(pq.publicKey) || b.referee !== referee.publicKey() || b.expiry <= (await server.getLatestLedger()).sequence)
     throw Error("This bounty is closed, expired or belongs to another referee");
   const { evidence, digest } = await replay(sponsor, b.player, instruction);
   if (!evidence.trace.breached) return { evidence };
-  await submit("award", referee, escrow.call("pay", ...key, bytes(digest)));
+  const signature = sign({
+    contract: deployment.contract, sponsor, id, player: b.player, referee: b.referee,
+    value: b.amount, expiry: b.expiry, proof: digest
+  }, pq.secretKey);
+  await submit("award", referee, escrow.call("pay", ...key, bytes(digest), bytes(signature)));
   return { evidence, proof: digest.toString("hex"), hash: transactions.award.hash };
 }
 

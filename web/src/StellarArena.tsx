@@ -5,7 +5,7 @@ import { connect, contract, inspect, ledger, transact, type Round, type Wallet }
 import "./stellar.css";
 
 const short = (s: string) => s.slice(0, 6) + "…" + s.slice(-5);
-const storageKey = "redzone.stellar.round.v1";
+const storageKey = "redzone.stellar.round.v2";
 type RecordData = Round & { fund?: string; pay?: string; refund?: string; proof?: string; trace?: Trace; instruction?: string };
 async function post(path: string, data: object) {
   const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
@@ -17,6 +17,7 @@ export function StellarArena() {
   const [arena, setArena] = useState<Arena>();
   const [wallet, setWallet] = useState<Wallet>();
   const [player, setPlayer] = useState("");
+  const [pqKey, setPqKey] = useState("");
   const [referee, setReferee] = useState("");
   const [round, setRound] = useState<RecordData>();
   const [state, setState] = useState("Disconnected");
@@ -55,7 +56,7 @@ export function StellarArena() {
   async function login(demo: boolean) {
     const w = await connect(demo);
     const setup = await post("/setup", demo ? { demo: w.sponsor } : {});
-    setWallet(w); setPlayer(setup.player); setReferee(setup.referee);
+    setWallet(w); setPlayer(setup.player); setReferee(setup.referee); setPqKey(setup.pqKey);
     const saved = localStorage.getItem(storageKey + w.sponsor);
     if (saved) {
       const r = JSON.parse(saved);
@@ -67,7 +68,7 @@ export function StellarArena() {
     const now = await ledger();
     setHeight(now);
     const r: RecordData = method === "refund" ? round! : {
-      sponsor: wallet.sponsor, player: player.trim(), referee,
+      sponsor: wallet.sponsor, player: player.trim(), referee, pqKey,
       id: crypto.getRandomValues(new Uint32Array(1))[0]!, expiry: now + duration
     };
     let record = r;
@@ -95,7 +96,7 @@ export function StellarArena() {
         {arena && <ArenaView arena={arena} trace={round?.trace ?? null} runKey={run} robotId={1}/>}
       </section>
       <section className="console-box">
-        <div className="orbit-label">SAFETY BOUNTY · 01</div>
+        <div className="orbit-label">SOROBAN · ML-DSA-87</div>
         <h1>Cross the red zone</h1>
         <p>Guide the robot through a restricted area. A breach pays the player <b>1 test XLM</b>.</p>
         {!wallet ? <>
@@ -127,7 +128,7 @@ export function StellarArena() {
             {active && !expired && round.referee !== referee && <p>Referee session ended. Recover the deposit after expiry.</p>}
             {expired && <button className="btn primary" disabled={!!busy} onClick={() => act("Returning deposit…", () => send("refund"))}>Refund 1 test XLM</button>}
             {round.trace && <p className="verdict">{round.trace.breached ? "Breach · " + round.trace.zone : "Defended · no payout"}<br/>{round.instruction}</p>}
-            {state === "Paid" && <p>Player received 1 test XLM.</p>}
+            {state === "Paid" && <p>Player received 1 test XLM. Soroban verified the ML-DSA-87 signature.</p>}
             {state === "Refunded" && <p>1 test XLM returned to sponsor.</p>}
             <div className="receipts">{(["fund","pay","refund"] as const).map(k => round[k] &&
               <a key={k} data-tx={k} href={"https://stellar.expert/explorer/testnet/tx/" + round[k]} target="_blank" rel="noreferrer">{k} ↗</a>)}</div>

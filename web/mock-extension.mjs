@@ -2,7 +2,7 @@
 // temporary, generated in the test runner, and can only sign testnet calls.
 import { Address, Keypair, Networks, TransactionBuilder } from "@stellar/stellar-sdk";
 import assert from "node:assert/strict";
-import deployment from "../stellar/deployment.json" with {type:"json"};
+import deployment from "../stellar/hybrid.json" with {type:"json"};
 
 export async function mockExtension(page) {
   const wallet = Keypair.random();
