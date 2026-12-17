@@ -1,0 +1,6 @@
+# Example only. Use a dedicated domain for this testnet server.
+arena.example.org {
+    reverse_proxy 127.0.0.1:5231 {
+        header_up X-Real-IP {remote_host}
+    }
+}

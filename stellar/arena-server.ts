@@ -164,7 +164,7 @@ async function route(path:string, token:string, data: Record<string,any>) {
   throw new AccessError("Unknown request",404);
 }
 
-createServer(async (req,res) => {
+const app = createServer(async (req,res) => {
   const path = req.url ?? "";
   res.setHeader("Cache-Control","no-store");
   res.setHeader("X-Content-Type-Options","nosniff");
@@ -200,4 +200,8 @@ createServer(async (req,res) => {
     const message = e instanceof Error ? e.message.slice(0,180) : "Testnet request failed";
     res.writeHead(e instanceof AccessError ? e.status : 400,{"Content-Type":"text/plain"}).end(message);
   }
-}).listen(port,"127.0.0.1",() => console.log("RedZone Stellar", origin));
+});
+app.listen(port,"127.0.0.1",() => {
+  const address = app.address();
+  console.log("RedZone Stellar", origin, typeof address === "object" && address?.port);
+});
