@@ -1,6 +1,7 @@
 // Test-only stand-in for the extension messaging bridge. All signing keys are
 // temporary, generated in the test runner, and can only sign testnet calls.
 import { Address, Keypair, Networks, TransactionBuilder } from "@stellar/stellar-sdk";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import deployment from "../stellar/hybrid.json" with {type:"json"};
 
@@ -8,11 +9,19 @@ export async function mockExtension(page) {
   const wallet = Keypair.random();
   const publicKey = wallet.publicKey();
   const origin = "http://127.0.0.1:5231";
-  const setup = await fetch(origin + "/setup", {
-    method:"POST", headers:{"Content-Type":"application/json", origin},
-    body:JSON.stringify({demo:publicKey})
-  });
-  assert.ok(setup.ok);
+  const sign = text => Buffer.from(wallet.sign(createHash("sha256")
+    .update("Stellar Signed Message:\n").update(text).digest())).toString("base64");
+  const request = async (path,data,token="") => {
+    const response = await fetch(origin+path,{method:"POST",
+      headers:{"Content-Type":"application/json",origin,Authorization:"Bearer "+token},
+      body:JSON.stringify(data)});
+    assert.ok(response.ok);
+    return response.json();
+  };
+  const {nonce,message} = await request("/challenge",{address:publicKey});
+  const {token} = await request("/login",{nonce,signature:sign(message)});
+  await request("/setup",{demo:true},token);
+  await request("/logout",{},token);
   let wrongNetwork = true, decline = true;
   await page.exposeFunction("testWallet", msg => {
     const reply = { publicKey, signerAddress:publicKey, isConnected:true };
@@ -20,6 +29,11 @@ export async function mockExtension(page) {
       const networkPassphrase = wrongNetwork ? Networks.PUBLIC : Networks.TESTNET;
       wrongNetwork = false;
       return {...reply, networkDetails:{networkPassphrase,network:"TESTNET"}};
+    }
+    if (msg.type === "SUBMIT_BLOB") {
+      assert.ok(msg.blob.startsWith("Sign in to RedZone on Stellar Testnet"));
+      assert.equal(msg.accountToSign,publicKey);
+      return {...reply,signedBlob:sign(msg.blob)};
     }
     if (msg.type !== "SUBMIT_TRANSACTION") return reply;
     assert.equal(msg.networkPassphrase, Networks.TESTNET);

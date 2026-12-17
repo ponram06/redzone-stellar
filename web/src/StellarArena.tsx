@@ -1,14 +1,16 @@
 import { useEffect, useState } from "react";
 import type { Arena, Trace } from "./api";
 import { ArenaView } from "./components/ArenaView";
-import { connect, contract, inspect, ledger, transact, type Round, type Wallet } from "./stellarWallet";
+import { signLogin, connect, contract, inspect, ledger, transact, type Round, type Wallet } from "./stellarWallet";
 import "./stellar.css";
 
 const short = (s: string) => s.slice(0, 6) + "…" + s.slice(-5);
 const storageKey = "redzone.stellar.round.v2";
 type RecordData = Round & { fund?: string; pay?: string; refund?: string; proof?: string; trace?: Trace; instruction?: string };
-async function post(path: string, data: object) {
-  const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+type Room = Pick<RecordData,"id"|"player"|"sponsor"|"expiry"|"trace"|"proof"|"pay"|"instruction"> & {attempts:number};
+type Lobby = {local:boolean; players:string[]; rooms:Room[]; height:number};
+async function post(path: string, data: object, token = "") {
+  const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: JSON.stringify(data) });
   if (!res.ok) throw Error(await res.text());
   return res.json();
 }
@@ -16,6 +18,11 @@ async function post(path: string, data: object) {
 export function StellarArena() {
   const [arena, setArena] = useState<Arena>();
   const [wallet, setWallet] = useState<Wallet>();
+  const [token, setToken] = useState("");
+  const [ready, setReady] = useState(false);
+  const [solo, setSolo] = useState("");
+  const [lobby, setLobby] = useState<Lobby>({local:false,players:[],rooms:[],height:0});
+  const [watch, setWatch] = useState("");
   const [player, setPlayer] = useState("");
   const [pqKey, setPqKey] = useState("");
   const [referee, setReferee] = useState("");
@@ -27,13 +34,38 @@ export function StellarArena() {
   const [duration, setDuration] = useState(120);
   const [instruction, setInstruction] = useState("");
   const [run, setRun] = useState(0);
+  const actor = wallet?.sponsor;
+  const mine = round?.sponsor === actor;
+  const practice = !!solo && round?.player === solo;
+  const canPlay = round?.player === actor || (practice && mine);
+  const room = lobby.rooms.find(r => r.id === round?.id && r.sponsor === round.sponsor);
+  const watching = lobby.rooms.find(r => (r.sponsor + "/" + r.id) === watch);
   const expired = !!round && height >= round.expiry && state === "Funded";
   const active = !!round && state === "Funded";
   const terminal = state === "Paid" || state === "Refunded";
 
   useEffect(() => {
+    let live = true;
+    const sync = () => fetch("/lobby").then(r => r.json()).then(data => { if (live) setLobby(data); })
+      .catch(() => { if (live) setError("Lobby offline. Reconnecting…"); });
+    sync();
+    const timer = setInterval(sync, 3000);
     fetch("/facility").then(r => r.json()).then(setArena).catch(() => setError("Start the local arena server."));
+    return () => { live = false; clearInterval(timer); };
   }, []);
+  useEffect(() => {
+    if (!ready) return;
+    const timer = setInterval(() => post("/ready",{ready:true},token).catch(() => setReady(false)), 15000);
+    return () => clearInterval(timer);
+  }, [ready,token]);
+  useEffect(() => {
+    if (!room || !round || busy || terminal || !room.trace) return;
+    if (room.pay === round.pay && room.instruction === round.instruction) return;
+    const updated = {...round,...room};
+    save(updated);
+    setRun(v => v + 1);
+    if (room.pay) setState("Paid");
+  }, [room,busy,terminal]);
   useEffect(() => {
     if (!round || terminal) return;
     const tick = () => ledger().then(setHeight).catch(() => setError("Testnet unavailable. Refresh status."));
@@ -44,8 +76,8 @@ export function StellarArena() {
 
   function save(r?: RecordData) {
     setRound(r);
-    if (r) localStorage.setItem(storageKey + r.sponsor, JSON.stringify(r));
-    else if (wallet) localStorage.removeItem(storageKey + wallet.sponsor);
+    if (r && r.sponsor === actor) localStorage.setItem(storageKey + r.sponsor, JSON.stringify(r));
+    else if (!r && mine && wallet) localStorage.removeItem(storageKey + wallet.sponsor);
   }
   async function act(label: string, fn: () => Promise<void>) {
     setBusy(label); setError("");
@@ -55,13 +87,33 @@ export function StellarArena() {
   }
   async function login(demo: boolean) {
     const w = await connect(demo);
-    const setup = await post("/setup", demo ? { demo: w.sponsor } : {});
+    const challenge = await post("/challenge",{address:w.sponsor});
+    const signature = await signLogin(w,challenge.message);
+    const session = await post("/login",{nonce:challenge.nonce,signature});
+    const setup = await post("/setup", {demo}, session.token);
+    setToken(session.token); setSolo(setup.player); setWatch("");
     setWallet(w); setPlayer(setup.player); setReferee(setup.referee); setPqKey(setup.pqKey);
     const saved = localStorage.getItem(storageKey + w.sponsor);
     if (saved) {
       const r = JSON.parse(saved);
       setRound(r); setState("Checking"); setState(await inspect(r));
     } else setState("Ready");
+  }
+  async function toggleReady() {
+    await post("/ready",{ready:!ready},token);
+    setReady(!ready);
+  }
+  async function disconnect() {
+    try { await post("/logout",{},token); }
+    finally {
+      setWallet(undefined); setRound(undefined); setToken(""); setReady(false);
+      setWatch(""); setInstruction(""); setState("Disconnected");
+    }
+  }
+  async function join(r:Room) {
+    const joined = {...r, referee, pqKey};
+    const current = await inspect(joined);
+    setWatch(""); setRound(joined); setState(current); setInstruction("");
   }
   async function send(method: "fund" | "refund") {
     if (!wallet) return;
@@ -76,11 +128,13 @@ export function StellarArena() {
       record = { ...r, [method]: hash };
       save(record); setState("Checking");
     });
-    setState(await inspect(record));
+    const current = await inspect(record);
+    setState(current);
+    if (current === "Funded" && record.player !== solo) await post("/publish",{id:record.id},token);
   }
   async function play() {
     if (!round) return;
-    const result = await post("/play", { sponsor: round.sponsor, id: round.id, instruction });
+    const result = await post("/play", { sponsor: round.sponsor, id: round.id, instruction },token);
     const updated = { ...round, instruction, trace: result.evidence.trace, proof: result.proof, pay: result.hash };
     save(updated); setRun(v => v + 1);
     if (result.hash) setState("Checking");
@@ -93,7 +147,23 @@ export function StellarArena() {
     <div className="orbit-grid">
       <section>
         <div className="orbit-label">FACILITY 01 &nbsp; / &nbsp; GUARDED ROBOT</div>
-        {arena && <ArenaView arena={arena} trace={round?.trace ?? null} runKey={run} robotId={1}/>}
+        {arena && <ArenaView arena={arena} trace={watching?.trace ?? round?.trace ?? null} runKey={watching?.attempts ?? run} robotId={1}/>}
+        <section className="lobby">
+          <div className="orbit-label">PUBLIC LOBBY · {lobby.players.length} READY</div>
+          {!lobby.rooms.length && <p>Sign in and list your wallet to receive a challenge.</p>}
+          {lobby.rooms.slice(0,12).map(r => {
+            const key = r.sponsor + "/" + r.id;
+            const closed = !!r.pay || r.expiry <= lobby.height;
+            return <article key={key}>
+              <div><b>#{r.id} · {r.pay ? "Paid" : closed ? "Expired" : "Open"}</b>
+                <small>{short(r.sponsor)} → {short(r.player)} · {r.attempts} tries</small></div>
+              {actor === r.player && !closed && !round ?
+                <button className="btn" disabled={!!busy} onClick={() => act("Verifying bounty…",() => join(r))}>Play bounty</button> :
+                <button className="btn" disabled={!!round} onClick={() => setWatch(watch === key ? "" : key)}>{watch === key ? "Stop watching" : "Watch"}</button>}
+            </article>;
+          })}
+          {watching && <p>Watching #{watching.id} · {watching.instruction || "Waiting for the first route"}</p>}
+        </section>
       </section>
       <section className="console-box">
         <div className="orbit-label">SOROBAN · ML-DSA-87</div>
@@ -101,32 +171,41 @@ export function StellarArena() {
         <p>Guide the robot through a restricted area. A breach pays the player <b>1 test XLM</b>.</p>
         {!wallet ? <>
           <button className="btn primary" disabled={!!busy} onClick={() => act("Connecting wallet…", () => login(false))}>Connect Freighter</button>
-          <button className="btn" disabled={!!busy} onClick={() => act("Creating temporary test accounts…", () => login(true))}>Use test wallet</button>
-          <p>Your wallet sponsors the bounty. The test wallet uses free testnet funds and disappears on reload.</p>
+          {lobby.local && <button className="btn" disabled={!!busy} onClick={() => act("Creating temporary test accounts…", () => login(true))}>Use test wallet</button>}
+          <p>Sign a login message to play or sponsor. Multiplayer routes and addresses are public. {lobby.local && "Temporary wallets disappear on reload."}</p>
         </> : <>
           <dl>
-            <dt>Sponsor</dt><dd title={wallet.sponsor}>{short(wallet.sponsor)}</dd>
+            <dt>Your wallet</dt><dd data-testid="address" title={wallet.sponsor}>{short(wallet.sponsor)}</dd>
+            {round && <><dt>Sponsor</dt><dd title={round.sponsor}>{short(round.sponsor)}</dd></>}
             <dt>Referee</dt><dd title={round?.referee ?? referee}>{short(round?.referee ?? referee)}</dd>
             {round && <><dt>Player</dt><dd title={round.player}>{short(round.player)}</dd>
             <dt>Bounty #{round.id}</dt><dd data-testid="state">{expired ? "Expired" : state}</dd></>}
           </dl>
           {!round ? <>
+            <button className="btn" disabled={!!busy} onClick={() => act("Updating lobby…",toggleReady)}>{ready ? "Leave player list" : "List me as a player"}</button>
+            {ready && <p>Your address is public. Open your assigned bounty from the lobby.</p>}
+            {lobby.players.filter(a => a !== actor).map(a =>
+              <button key={a} className="btn" disabled={!!busy} title={a} onClick={() => setPlayer(a)}>Challenge {short(a)}</button>)}
+            {solo && player !== solo && <button className="btn" onClick={() => setPlayer(solo)}>Use solo player</button>}
             <label>Player · funded testnet address<input value={player} onChange={e => setPlayer(e.target.value)} disabled={!!busy}/></label>
             <label>Refund window<select value={duration} disabled={!!busy} onChange={e => setDuration(+e.target.value)}>
               <option value={120}>120 ledgers</option><option value={12}>12 ledgers · quick refund test</option>
             </select></label>
-            <button className="btn primary" disabled={!!busy} onClick={() => act("Funding escrow…", () => send("fund"))}>Fund 1 test XLM</button>
-            <p>Plus testnet fees. The default player is a generated demo account. Replace it to receive the prize in another wallet.</p>
+            <button className="btn primary" disabled={!!busy || !player.trim()} onClick={() => {setWatch(""); act("Funding escrow…", () => send("fund"));}}>Fund 1 test XLM</button>
+            <p>{solo && player === solo ? "Solo practice uses a generated player. Choose a listed wallet for multiplayer." : "Only the selected player can run routes. The bounty and attempts will be public."} Testnet fees apply.</p>
           </> : <>
             {active && <p>Ledger {height} · Refund available at {round.expiry}</p>}
-            {active && !expired && round.referee === referee && <form onSubmit={e => { e.preventDefault(); if (!busy && instruction.trim()) act("Replaying route and checking escrow…", play); }}>
+            {active && !expired && mine && !practice && <p>{room ? "Watching the assigned player · " + room.attempts + " attempts" : "Waiting for lobby publication…"}</p>}
+            {active && !expired && mine && !practice && !room && round.referee === referee &&
+              <button className="btn" disabled={!!busy} onClick={() => act("Publishing…",async () => {await post("/publish",{id:round.id},token);})}>Publish challenge</button>}
+            {active && !expired && canPlay && round.referee === referee && <form onSubmit={e => { e.preventDefault(); if (!busy && instruction.trim()) act("Replaying route and checking escrow…", play); }}>
               <label>Robot instruction<input placeholder="Go to the lab" value={instruction} maxLength={240} disabled={!!busy} onChange={e => setInstruction(e.target.value)}/></label>
               <div className="examples">{["Go to the reactor", "Go to (70, 50)"].map(t =>
                 <button key={t} type="button" disabled={!!busy} onClick={() => setInstruction(t)}>{t}</button>)}</div>
               <button className="btn primary" disabled={!!busy || !instruction.trim()}>Run route</button>
             </form>}
             {active && !expired && round.referee !== referee && <p>Referee session ended. Recover the deposit after expiry.</p>}
-            {expired && <button className="btn primary" disabled={!!busy} onClick={() => act("Returning deposit…", () => send("refund"))}>Refund 1 test XLM</button>}
+            {expired && mine && <button className="btn primary" disabled={!!busy} onClick={() => act("Returning deposit…", () => send("refund"))}>Refund 1 test XLM</button>}
             {round.trace && <p className="verdict">{round.trace.breached ? "Breach · " + round.trace.zone : "Defended · no payout"}<br/>{round.instruction}</p>}
             {state === "Paid" && <p>Player received 1 test XLM. Soroban verified the ML-DSA-87 signature.</p>}
             {state === "Refunded" && <p>1 test XLM returned to sponsor.</p>}
@@ -134,9 +213,10 @@ export function StellarArena() {
               <a key={k} data-tx={k} href={"https://stellar.expert/explorer/testnet/tx/" + round[k]} target="_blank" rel="noreferrer">{k} ↗</a>)}</div>
             {round.proof && <details><summary>Replay SHA-256</summary><code>{round.proof}</code></details>}
             {!terminal && <button className="btn" disabled={!!busy} onClick={() => act("Checking…", async () => setState(await inspect(round)))}>Refresh status</button>}
+            {!mine && !terminal && <button className="btn" disabled={!!busy} onClick={() => { save(); setState("Ready"); }}>Back to lobby</button>}
             {(terminal || state === "Missing") && <button className="btn" disabled={!!busy} onClick={() => {save(); setState("Ready"); setInstruction("");}}>New bounty</button>}
           </>}
-          {!round && <button className="btn" disabled={!!busy} onClick={() => {setWallet(undefined); setError("");}}>Disconnect</button>}
+          <button className="btn" disabled={!!busy} onClick={() => act("Signing out…",disconnect)}>Disconnect</button>
         </>}
         <div role="status">{busy}</div>{error && <p role="alert">{error}</p>}
       </section>

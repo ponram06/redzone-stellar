@@ -1,5 +1,5 @@
 import { Address, Contract, Keypair, Networks, StrKey, TransactionBuilder, nativeToScVal, rpc, scValToNative } from "@stellar/stellar-sdk";
-import { getAddress, getNetwork, isConnected, requestAccess, signTransaction } from "@stellar/freighter-api";
+import { getAddress, getNetwork, signMessage, isConnected, requestAccess, signTransaction } from "@stellar/freighter-api";
 import deployment from "../../stellar/hybrid.json";
 
 export const contract = deployment.contract;
@@ -76,4 +76,22 @@ export async function transact(wallet: Wallet, r: Round, method: "fund" | "refun
   onHash(sent.hash);
   const result = await server.pollTransaction(sent.hash, { attempts: 30, sleepStrategy: () => 1000 });
   if (result.status !== "SUCCESS") throw Error("Transaction " + result.status + ". Check the receipt before retrying.");
+}
+
+export async function signLogin(wallet: Wallet, message: string) {
+  const prefix = "Sign in to RedZone on Stellar Testnet for 30 minutes.\nThis does not authorize payments.\n" +
+    location.origin + "\n" + wallet.sponsor + "\n";
+  if (!message.startsWith(prefix) || !/^Expires [0-9T:.Z-]+\nNonce [a-f0-9]{64}$/.test(message.slice(prefix.length)))
+    throw Error("Invalid login challenge");
+  if (wallet.local) {
+    const input = new TextEncoder().encode("Stellar Signed Message:\n" + message);
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", input));
+    return btoa(String.fromCharCode(...wallet.local.sign(digest)));
+  }
+  await checkNetwork();
+  const signed = await signMessage(message, { address: wallet.sponsor, networkPassphrase });
+  if (signed.error || !signed.signedMessage || signed.signerAddress !== wallet.sponsor)
+    throw Error("Sign-in declined or wallet changed.");
+  return typeof signed.signedMessage === "string" ? signed.signedMessage :
+    btoa(String.fromCharCode(...signed.signedMessage));
 }
