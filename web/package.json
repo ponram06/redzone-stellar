@@ -9,7 +9,9 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:arena": "node arena-e2e.mjs",
+    "test:extension": "node arena-e2e.mjs --extension"
   },
   "dependencies": {
     "@noble/post-quantum": "0.7.1",

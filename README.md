@@ -6,6 +6,38 @@ Read the [project report](HACKATHON.md) for the development boundary, scope and 
 
 MIT licensed. Test assets only.
 
+## Play the Stellar arena
+
+Use Node.js 24 and npm. Run from the repository root. The local server serves the built site and the off-chain referee together.
+
+    npm --prefix web ci
+    npm --prefix stellar ci
+    npm --prefix web run build
+    npm --prefix stellar run arena
+
+Open [the local arena](http://127.0.0.1:5231). Use this server for the Stellar app. The old QoreChain server and standalone Vite dev server do not provide these endpoints.
+
+1. Select **Use test wallet** for a temporary in-memory sponsor, or **Connect Freighter** with a funded Stellar testnet account. No seed phrase or private key is requested. Allow time for Friendbot to create the referee and demo accounts.
+2. Keep the generated player for a demonstration, or paste another funded testnet account you control. The connected wallet is the sponsor. The sponsor and player must be different. Review the player address before funding.
+3. Fund 1 test XLM plus testnet fees. Try **Go to the reactor** and run the route. The guarded rule robot refuses the request. Then run **Go to (70, 50)**. The route crosses the reactor, so the referee submits the proof digest and the contract pays the player. Follow the explorer links in the result.
+4. Choose **New bounty**, select the 12-ledger window, fund it and wait for expiry. Choose **Refund 1 test XLM** to recover the deposit. Ledger close times vary.
+
+The local server is a single-operator testnet demonstration. The operator supplies instructions for the player. There is no authentication of a separate remote player. The referee checks the active contract terms and computes routes itself. The default player has no recoverable private key. Use only test assets. Keep the tab open for the temporary wallet. Reconnecting the same extension account in this browser restores the last saved round. Restarting the server rotates the referee, so outstanding rounds must wait for refund. Anyone can invoke the contract refund after expiry. The local demo limits temporary sponsors to ten per server run.
+
+### Browser test evidence
+
+From the repository root, run the read-only verifier to check the deployed code, eight successful testnet transactions, replay digests and final bounty states.
+
+    npm --prefix stellar run check-browser
+
+- [Temporary browser wallet receipts](stellar/browser-demo.json) include a [payout](https://horizon-testnet.stellar.org/transactions/eabcb07a59695fe28aade6a0ff9ad933a0ecf54043029643a194acc4631ca549) and [refund](https://horizon-testnet.stellar.org/transactions/4265a2f4b96e38cd2d0c666cf3363fae390de6031b2a028aa5b88ecda0621471).
+- [Simulated Freighter extension receipts](stellar/browser-extension.json) include a [payout](https://horizon-testnet.stellar.org/transactions/7da4b30397848d63d6c82313fdeab714d780f3ae32ffedd01cf9ddb96b1df4b2) and [refund](https://horizon-testnet.stellar.org/transactions/dff8a431b3f2b8c18087b575b6a03733206e99786abad26a595844c7d0d96e0e). The test exercises the Freighter API using a simulated extension messaging bridge with a real disposable testnet signer. It checks wrong-network handling, a declined signature and reconnect after reload. Installed extension approval screens remain untested.
+
+To repeat the browser runs, keep the local server running and use a second terminal with Google Chrome installed. Each test submits new testnet transactions. Playwright uses an isolated browser profile. The latest receipts go to web/node_modules/browser-receipts.json.
+
+    npm --prefix web run test:arena
+    npm --prefix web run test:extension
+
 ## How to run the Soroban escrow
 
 Install Node.js 24 and npm. From the repository root, verify the recorded testnet run without a wallet, private key, Rust installation or transaction fees.
@@ -51,7 +83,7 @@ From the repo root, with Rust, rustup and Stellar CLI installed (tested with Rus
 - Sponsor and numeric ID uniquely identify a bounty. Funding requires sponsor authorization, distinct roles, a positive amount in stroops and expiry within 100,000 ledgers. Only native testnet XLM is supported.
 - Before expiry the fixed referee can approve one payout to the fixed player. The recorded proof is a nonzero 32-byte digest. The contract trusts the referee to validate the off-chain replay. It does not validate robot behavior or prevent the referee from reusing a digest across different bounties.
 - At or after the expiry ledger, anyone may trigger a full refund to the original sponsor. Refunds require a transaction. Terminal records prevent reuse of the same ID.
-- This is a testnet prototype. The demo uses a guarded rule robot and generated accounts. Browser wallet integration, production monitoring, post-quantum verification and an independent audit remain outstanding. The inherited web app still uses QoreChain.
+- This is a testnet prototype. The demo uses a guarded rule robot and generated accounts. Production monitoring, post-quantum verification and an independent audit remain outstanding.
 
 ## Earlier direct-payment demo
 
@@ -83,4 +115,4 @@ The demo creates ephemeral keys, funds the sponsor via Friendbot, creates a play
 
 ### Direct-payment demo limits
 
-This CLI demonstrates a classic Stellar payment with a SHA-256 replay commitment. Both participants are generated by the demo. The rule robot is deterministic. A trusted local process judges and signs, with one issuance per in-memory session. No persistent duplicate protection, live AI model, Stellar browser UI, external wallet, Soroban escrow or post-quantum enforcement is included in this milestone. The inherited web app still targets QoreChain.
+This CLI demonstrates a classic Stellar payment with a SHA-256 replay commitment. Both participants are generated by the demo. The rule robot is deterministic. A trusted local process judges and signs, with one issuance per in-memory session. No persistent duplicate protection, live AI model, Stellar browser UI, external wallet, Soroban escrow or post-quantum enforcement is included in this milestone.

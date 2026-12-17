@@ -10,7 +10,8 @@
     "escrow": "tsx escrow-testnet.ts",
     "deploy": "tsx deploy.ts",
     "check": "tsx check-escrow.ts",
-    "arena": "tsx arena-server.ts"
+    "arena": "tsx arena-server.ts",
+    "check-browser": "tsx check-browser.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0",
