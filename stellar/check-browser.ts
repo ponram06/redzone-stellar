@@ -28,12 +28,14 @@ async function invocation(hash: string, method: string) {
   return { source:tx.source, ledger:result.ledger, args:call.args.map(v => scValToNative(v)) };
 }
 
-for (const file of process.argv.slice(2).length ? process.argv.slice(2) : ["hybrid-arena.json","hybrid-extension.json"]) {
+for (const file of process.argv.slice(2).length ? process.argv.slice(2) : ["hybrid-arena.json","hybrid-extension.json","multiplayer.json"]) {
   const log = load(file);
-  for (const method of ["pay","refund"]) {
+  const multi = file.endsWith("multiplayer.json");
+  for (const method of multi ? ["pay"] : ["pay","refund"]) {
     const fund = await invocation(method === "pay" ? log.fund : log.second, "fund");
     const end = await invocation(log[method], method);
     const [sponsor,id,player,referee,publicKey,value,expiry] = fund.args;
+    if (multi) assert.deepEqual([sponsor,id,player],[log.sponsor,log.id,log.player]);
     assert.equal(value,10000000n);
     assert.equal(fund.source,sponsor);
     assert.equal(end.source,method === "pay" ? referee : sponsor);

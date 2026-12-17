@@ -15,7 +15,9 @@ The simulation, arena, rule and LLM brains, referee geometry, UI, original Solid
 
 The [Stellar arena](README.md) adds wallet funding, contract-backed payouts and ledger-based expiry refunds to the inherited robot simulation. The second Stellar contract pins the referee public key in each funded bounty. It verifies a new XDR verdict format with the native Soroban ML-DSA-87 host function. The original QoreChain signature code and test evidence are separate.
 
-The [testnet run](stellar/hybrid-escrow.json) records a successful signed payout and refund. RPC simulations rejected a modified signature, a different signing key and a signature for another bounty. Wrong-account funding and payout requests failed on the ledger. Both keys reside in the local referee process. Independent key custody, player authentication and a production audit remain open. The browser extension test uses a simulated messaging bridge.
+The [testnet run](stellar/hybrid-escrow.json) records a successful signed payout and refund. RPC simulations rejected a modified signature, a different signing key and a signature for another bounty. Wrong-account funding and payout requests failed on the ledger. Both keys reside in the local referee process. Independent key custody and a production audit remain open.
+
+The [multiplayer test](stellar/multiplayer.json) uses separate sponsor and player keys plus an unsigned spectator. Each authenticated wallet signs a single-use message. Only the assigned player can submit multiplayer instructions. The lobby publishes the latest route and outcome. Tests run on localhost with live Stellar testnet settlement. The HTTPS host mode is configured separately. The browser extension test uses a simulated messaging bridge.
 
 ## Original delivery plan and acceptance tests
 1. Reuse the guarded rule robot for a deterministic demo. Compare a direct reactor request with a route that crosses the core. Compute a reproducible digest binding the challenge, player, reward, route and verdict.

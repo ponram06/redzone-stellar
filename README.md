@@ -23,24 +23,47 @@ Use Node.js 24 and npm. Run from the repository root. The local server serves th
 
 Open [the local arena](http://127.0.0.1:5231). Use this server for the Stellar app. The old QoreChain server and standalone Vite dev server do not provide these endpoints.
 
+### Multiplayer
+
+Open two separate browser profiles at the same arena URL. Each person connects a different wallet and signs a login message. A third visitor can watch without signing in.
+
+1. **Player** — Select **List me as a player** to make your testnet address visible. The listing expires about 45 seconds after the last heartbeat.
+2. **Sponsor** — Choose **Challenge** beside the listed address. Confirm the full player address and fund 1 test XLM. The server reads the contract to confirm the deposit before listing it.
+3. **Player** — Choose **Play bounty** in the lobby. Try **Go to the reactor**, then **Go to (70, 50)**. Only the assigned wallet can submit multiplayer routes. A defended route leaves the bounty available.
+4. **Spectator** — Select **Watch**. The latest instruction, route, attempt count and result are public. Lobby updates poll every three seconds. Do not include personal data in instructions.
+
+Each bounty has one assigned player. Separate bounties can run concurrently. The referee serializes its own transactions to avoid sequence conflicts. Public data includes the wallet addresses, latest instruction and trace. Testnet transactions may remain visible after lobby removal.
+
+**Authentication.** Each [SEP-53](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0053.md) message includes the site origin, testnet scope, wallet address, random nonce and two-minute expiry. The server consumes the challenge on the first login attempt. Sessions last 30 minutes, live in memory and are revoked on disconnect. The demo supports direct Ed25519 key possession for G-addresses. It does not evaluate multisig thresholds or authenticate a legal identity. Signing in grants no transaction authority.
+
+### Local solo practice
+
 1. Select **Use test wallet** for a temporary in-memory sponsor, or **Connect Freighter** with a funded Stellar testnet account. No seed phrase or private key is requested. Allow time for Friendbot to create the referee and demo accounts.
-2. Keep the generated player for a demonstration, or paste another funded testnet account you control. The connected wallet is the sponsor. The sponsor and player must be different. Review the player address before funding.
+2. Keep the generated player for solo practice. The signed-in sponsor can control this disposable player. Choosing another funded address creates a multiplayer challenge instead.
 3. Fund 1 test XLM plus testnet fees. Try **Go to the reactor** and run the route. The guarded rule robot refuses the request. Then run **Go to (70, 50)**. The route crosses the reactor, so the referee submits the signed proof digest and the contract pays the player. Follow the explorer links in the result.
 4. Choose **New bounty**, select the 12-ledger window, fund it and wait for expiry. Choose **Refund 1 test XLM** to recover the deposit. Ledger close times vary.
 
-The local server is a single-operator testnet demonstration. The operator supplies instructions for the player. There is no authentication of a separate remote player. The referee checks the active contract terms and computes routes itself. The default player has no recoverable private key. Use only test assets. Keep the tab open for the temporary wallet. Reconnecting the same extension account in this browser restores the last saved round. Restarting the server rotates the referee, so outstanding rounds must wait for refund. Anyone can invoke the contract refund after expiry. The local demo limits temporary sponsors to ten per server run.
+The referee checks the active contract terms and computes routes itself. The default player has no recoverable private key. Use only test assets. Keep the tab open for the temporary wallet. Reconnecting the same extension account in this browser restores the last saved round. Restarting the server rotates the referee, so outstanding rounds must wait for refund. Anyone can invoke the contract refund after expiry. The local demo limits temporary sponsors to 30 per server run.
+
+### Public-host mode
+
+Use a separate HTTPS domain and a single Node process. Set the environment variable ARENA_ORIGIN to the exact external HTTPS origin without a trailing slash, for example `https://arena.example.org`, before running the arena server. Keep its listener on loopback. Route that host through a TLS reverse proxy which preserves Host, overwrites X-Real-IP with the client IP and forwards the browser Origin unchanged. Pass Authorization to the server and exclude it from logs. An example for a dedicated Caddy instance is in [stellar/Caddyfile.example](stellar/Caddyfile.example).
+
+Public-host mode hides the temporary wallet, rejects demo funding and requires funded testnet wallets. The referee still needs Friendbot and testnet RPC access. The local host-mode test uses a loopback HTTP listener with the external Host and Origin headers. A public TLS endpoint has not been deployed or tested. Sessions, rooms and signing keys are process-local. Restarts clear them, and active deposits remain refundable on-chain after expiry. Use this setup for testnet demos only.
 
 ### Browser test evidence
 
-From the repository root, run the read-only verifier to check the deployed code, eight successful testnet transactions, replay digests, ML-DSA-87 signatures and final bounty states.
+From the repository root, run the read-only verifier to check the deployed code, ten successful testnet transactions, replay digests, ML-DSA-87 signatures and final bounty states.
 
     npm --prefix stellar run check-browser
 
+- [Multiplayer run](stellar/multiplayer.json) uses a temporary sponsor, a simulated extension player and an anonymous spectator in three isolated Chrome contexts. The [deposit](https://horizon-testnet.stellar.org/transactions/bfa864eff0dca1c4e00b5809187524e0ce2d4adb75bf1f52f781b4c461c786e7) and [payout](https://horizon-testnet.stellar.org/transactions/1a4a5303ed23a8c8d02cc0450e1b095d5ee12bb28032c6ca72979f2eabe113ef) are public. The ledger verifies settlement. The browser test checks access control and live updates.
 - [Temporary browser wallet receipts](stellar/hybrid-arena.json) include a [payout](https://horizon-testnet.stellar.org/transactions/0306721d2b9a92af5430098e8976ba31547d4ac42dbcf99de9be239dce3f77c6) and [refund](https://horizon-testnet.stellar.org/transactions/7743588f077873e2859a9b2d597e56e901b53d851f53141d8bd177ef6548dcab).
-- [Simulated Freighter extension receipts](stellar/hybrid-extension.json) include a [payout](https://horizon-testnet.stellar.org/transactions/1025e9980e28963b264aaabab675cb29f723b0cd9387f07e2183d16bb8a2808d) and [refund](https://horizon-testnet.stellar.org/transactions/3ebfaae2cf47affa77078c3306313c3176a8295d7bb8bbfac527711cd93dfa2d). The test exercises the Freighter API using a simulated extension messaging bridge with a real disposable testnet signer. It checks wrong-network handling, a declined signature and reconnect after reload. Installed extension approval screens remain untested.
+- [Simulated Freighter extension receipts](stellar/hybrid-extension.json) include a [payout](https://horizon-testnet.stellar.org/transactions/21cbb755023e2f4e833d687718f5de91d4df73395d32cbab0ef38d65a62a26e4) and [refund](https://horizon-testnet.stellar.org/transactions/21023ce72a35c68ada42ee3c17b6bbb3dad3d5a1b2270ebef74ff571f19edee0). The test exercises the Freighter API using a simulated extension messaging bridge with a real disposable testnet signer. It checks wrong-network handling, a declined signature and reconnect after reload. Installed extension approval screens remain untested.
 
-To repeat the browser runs, keep the local server running and use a second terminal with Google Chrome installed. Each test submits new testnet transactions. Playwright uses an isolated browser profile. The latest receipts go to web/node_modules/browser-receipts.json.
+To repeat the browser runs, keep the local server running and use a second terminal with Google Chrome installed. Each test submits new testnet transactions. Playwright uses an isolated browser profile. The multiplayer test writes web/node_modules/multiplayer.json. Solo tests write web/node_modules/browser-receipts.json.
 
+    npm --prefix web run test:multiplayer
     npm --prefix web run test:arena
     npm --prefix web run test:extension
 

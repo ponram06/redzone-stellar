@@ -11,7 +11,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test:arena": "node arena-e2e.mjs",
-    "test:extension": "node arena-e2e.mjs --extension"
+    "test:extension": "node arena-e2e.mjs --extension",
+    "test:multiplayer": "node multiplayer.mjs"
   },
   "dependencies": {
     "@noble/post-quantum": "0.7.1",
