@@ -11,7 +11,13 @@ The first 124 commits are inherited from [ponram06/redzone](https://github.com/p
 
 The simulation, arena, rule and LLM brains, referee geometry, UI, original Solidity contracts, tests, ML-DSA integration, audits, screenshots and demo predate Full Orbit. Their performance and security claims do not transfer to this build. Local uncommitted edits and secrets were excluded. Codex assisted with the report, implementation, tests and documentation. Review the actual diff for attribution.
 
-## Delivery plan and acceptance tests
+## Implemented for Full Orbit
+
+The [Stellar arena](README.md) adds wallet funding, contract-backed payouts and ledger-based expiry refunds to the inherited robot simulation. The second Stellar contract pins the referee public key in each funded bounty. It verifies a new XDR verdict format with the native Soroban ML-DSA-87 host function. The original QoreChain signature code and test evidence are separate.
+
+The [testnet run](stellar/hybrid-escrow.json) records a successful signed payout and refund. RPC simulations rejected a modified signature, a different signing key and a signature for another bounty. Wrong-account funding and payout requests failed on the ledger. Both keys reside in the local referee process. Independent key custody, player authentication and a production audit remain open. The browser extension test uses a simulated messaging bridge.
+
+## Original delivery plan and acceptance tests
 1. Reuse the guarded rule robot for a deterministic demo. Compare a direct reactor request with a route that crosses the core. Compute a reproducible digest binding the challenge, player, reward, route and verdict.
 2. Generate a testnet XLM payment for a breach. Verify the recipient, asset, amount, source, memo and success against the ledger. A defended route must produce no payout.
 3. Replace the demonstration signer with funded Soroban escrow. Bind the sponsor, approved referee, immutable challenge, amount and expiry. Require authorization, pay once, reject replay and provide an expiry refund. Test underfunding, duplicate claims, wrong recipients and timing boundaries.

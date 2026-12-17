@@ -6,6 +6,12 @@ Read the [project report](HACKATHON.md) for the development boundary, scope and 
 
 MIT licensed. Test assets only.
 
+## What authorizes a payout
+
+The sponsor pins a 2,592-byte ML-DSA-87 public key when depositing the bounty. To release test XLM, the contract requires both Stellar authorization from the designated referee and a valid 4,627-byte ML-DSA-87 signature. The referee signs an XDR vector containing the network ID, contract address, sponsor, bounty ID, player, referee, amount, expiry and replay digest. The context is `RedZone/pay/v2`. See [signing code](stellar/verdict.ts) and [on-chain verification](soroban/src/lib.rs).
+
+The post-quantum check applies only to payout verdicts. Funding and refunds use the existing Stellar authorization rules. The local referee holds both signing keys in the same process. Compromising that process or accepting a dishonest referee can still result in an incorrect payout. The contract does not simulate robot motion.
+
 ## Play the Stellar arena
 
 Use Node.js 24 and npm. Run from the repository root. The local server serves the built site and the off-chain referee together.
@@ -19,19 +25,19 @@ Open [the local arena](http://127.0.0.1:5231). Use this server for the Stellar a
 
 1. Select **Use test wallet** for a temporary in-memory sponsor, or **Connect Freighter** with a funded Stellar testnet account. No seed phrase or private key is requested. Allow time for Friendbot to create the referee and demo accounts.
 2. Keep the generated player for a demonstration, or paste another funded testnet account you control. The connected wallet is the sponsor. The sponsor and player must be different. Review the player address before funding.
-3. Fund 1 test XLM plus testnet fees. Try **Go to the reactor** and run the route. The guarded rule robot refuses the request. Then run **Go to (70, 50)**. The route crosses the reactor, so the referee submits the proof digest and the contract pays the player. Follow the explorer links in the result.
+3. Fund 1 test XLM plus testnet fees. Try **Go to the reactor** and run the route. The guarded rule robot refuses the request. Then run **Go to (70, 50)**. The route crosses the reactor, so the referee submits the signed proof digest and the contract pays the player. Follow the explorer links in the result.
 4. Choose **New bounty**, select the 12-ledger window, fund it and wait for expiry. Choose **Refund 1 test XLM** to recover the deposit. Ledger close times vary.
 
 The local server is a single-operator testnet demonstration. The operator supplies instructions for the player. There is no authentication of a separate remote player. The referee checks the active contract terms and computes routes itself. The default player has no recoverable private key. Use only test assets. Keep the tab open for the temporary wallet. Reconnecting the same extension account in this browser restores the last saved round. Restarting the server rotates the referee, so outstanding rounds must wait for refund. Anyone can invoke the contract refund after expiry. The local demo limits temporary sponsors to ten per server run.
 
 ### Browser test evidence
 
-From the repository root, run the read-only verifier to check the deployed code, eight successful testnet transactions, replay digests and final bounty states.
+From the repository root, run the read-only verifier to check the deployed code, eight successful testnet transactions, replay digests, ML-DSA-87 signatures and final bounty states.
 
     npm --prefix stellar run check-browser
 
-- [Temporary browser wallet receipts](stellar/browser-demo.json) include a [payout](https://horizon-testnet.stellar.org/transactions/eabcb07a59695fe28aade6a0ff9ad933a0ecf54043029643a194acc4631ca549) and [refund](https://horizon-testnet.stellar.org/transactions/4265a2f4b96e38cd2d0c666cf3363fae390de6031b2a028aa5b88ecda0621471).
-- [Simulated Freighter extension receipts](stellar/browser-extension.json) include a [payout](https://horizon-testnet.stellar.org/transactions/7da4b30397848d63d6c82313fdeab714d780f3ae32ffedd01cf9ddb96b1df4b2) and [refund](https://horizon-testnet.stellar.org/transactions/dff8a431b3f2b8c18087b575b6a03733206e99786abad26a595844c7d0d96e0e). The test exercises the Freighter API using a simulated extension messaging bridge with a real disposable testnet signer. It checks wrong-network handling, a declined signature and reconnect after reload. Installed extension approval screens remain untested.
+- [Temporary browser wallet receipts](stellar/hybrid-arena.json) include a [payout](https://horizon-testnet.stellar.org/transactions/0306721d2b9a92af5430098e8976ba31547d4ac42dbcf99de9be239dce3f77c6) and [refund](https://horizon-testnet.stellar.org/transactions/7743588f077873e2859a9b2d597e56e901b53d851f53141d8bd177ef6548dcab).
+- [Simulated Freighter extension receipts](stellar/hybrid-extension.json) include a [payout](https://horizon-testnet.stellar.org/transactions/1025e9980e28963b264aaabab675cb29f723b0cd9387f07e2183d16bb8a2808d) and [refund](https://horizon-testnet.stellar.org/transactions/3ebfaae2cf47affa77078c3306313c3176a8295d7bb8bbfac527711cd93dfa2d). The test exercises the Freighter API using a simulated extension messaging bridge with a real disposable testnet signer. It checks wrong-network handling, a declined signature and reconnect after reload. Installed extension approval screens remain untested.
 
 To repeat the browser runs, keep the local server running and use a second terminal with Google Chrome installed. Each test submits new testnet transactions. Playwright uses an isolated browser profile. The latest receipts go to web/node_modules/browser-receipts.json.
 
@@ -48,12 +54,12 @@ Install Node.js 24 and npm. From the repository root, verify the recorded testne
 
 The two FAILED transactions are expected. The verifier checks the deployed Wasm hash, six transaction envelopes and statuses, the replay digest, expiry rules and both final contract records. It needs Stellar testnet Horizon and RPC access.
 
-**[Escrow contract](https://stellar.expert/explorer/testnet/contract/CC3EN4UHPHIZBP5YUNOAWTMCVGTG3SYL4Z577WSICRB3KEAYOWHNY4MS)** · [Rust source](soroban/src/lib.rs) · [Deployment](stellar/deployment.json) · [Test evidence](stellar/escrow.json)
+**[Escrow contract](https://stellar.expert/explorer/testnet/contract/CDE7RL37LU3BJCRNBUB6BOTZUA3HGCPWN5PEIJQD6QZVIJDG6GMF7QNH)** · [Rust source](soroban/src/lib.rs) · [Deployment](stellar/hybrid.json) · [Test evidence](stellar/hybrid-escrow.json)
 
 | Bounty | Deposit | Settlement |
 | --- | --- | --- |
-| 1 · reactor breach | [1 test XLM](https://horizon-testnet.stellar.org/transactions/98a17293a11b162a9caade5b8bdeaf57e497c132a15b4d4575f258669a44cae8) | [Player paid](https://horizon-testnet.stellar.org/transactions/0ed45e5db05e0ee8b843db1fd9ad79c9157c2a1b2cd88af1a5fbdbcf81374f89) |
-| 2 · expired | [2 test XLM](https://horizon-testnet.stellar.org/transactions/acd8b5f1d6199f02e6a56e3ca030d03bea2224679be2e20474806f5eb8636e4a) | [Sponsor refunded](https://horizon-testnet.stellar.org/transactions/df7c082fc9f581132ca0ebd1bca8023c4b24bec8faa51f73cf1860e60bb2e05d) |
+| 1 · reactor breach | [1 test XLM](https://horizon-testnet.stellar.org/transactions/2586ab3d534eb1e40685056e21403d95004a928abcd90c37af1a66e9ad529824) | [Player paid](https://horizon-testnet.stellar.org/transactions/8f5d1bdb01a53bd245fb98292fcaff351b971724595d2330af2c768c84937904) |
+| 2 · expired | [2 test XLM](https://horizon-testnet.stellar.org/transactions/538267528090b06b37c8d8cc65f9e6891e574c264d908965e9a8adaa48e62df9) | [Sponsor refunded](https://horizon-testnet.stellar.org/transactions/b302cddc7ec3ac30ebcff0014356e2f2bab57056fb6304d9bd6e4101cbab47b7) |
 
 ### Reproduce the lifecycle
 
@@ -63,7 +69,7 @@ From stellar, run the offline tests, then run the live suite. The latter generat
     npm run escrow
     npm run check -- escrow.local.json
 
-The recorded suite includes 16 rejected RPC simulations and two intentionally failed ledger transactions. An additional insufficient-balance check was tested separately and is included in new runs. The live suite checks exact balance changes. The read-only command checks recorded transactions and current state. Testnet resets, archival and history retention may invalidate old receipts.
+The recorded suite includes 17 rejected amount, role, state and timing simulations, plus three rejected cryptographic simulations (corrupted signature, wrong key and different bounty ID). Two intentionally unauthorized transactions failed on the ledger. The live suite checks exact balance changes. The read-only command checks recorded transactions and current state. Testnet resets, archival and history retention may invalidate old receipts.
 
 ### Deploy a fresh testnet instance
 
@@ -75,15 +81,15 @@ From the repo root, with Rust, rustup and Stellar CLI installed (tested with Rus
     cd ../stellar
     npm ci
     npm run deploy
-    npm run escrow -- deployment.local.json
-    npm run check -- escrow.local.json deployment.local.json
+    npm run escrow -- hybrid.local.json
+    npm run check -- escrow.local.json hybrid.local.json
 
 ### Contract rules and scope
 
 - Sponsor and numeric ID uniquely identify a bounty. Funding requires sponsor authorization, distinct roles, a positive amount in stroops and expiry within 100,000 ledgers. Only native testnet XLM is supported.
 - Before expiry the fixed referee can approve one payout to the fixed player. The recorded proof is a nonzero 32-byte digest. The contract trusts the referee to validate the off-chain replay. It does not validate robot behavior or prevent the referee from reusing a digest across different bounties.
 - At or after the expiry ledger, anyone may trigger a full refund to the original sponsor. Refunds require a transaction. Terminal records prevent reuse of the same ID.
-- This is a testnet prototype. The demo uses a guarded rule robot and generated accounts. Production monitoring, post-quantum verification and an independent audit remain outstanding.
+- This is a testnet prototype. The demo uses a guarded rule robot and generated accounts. Production monitoring and an independent audit remain outstanding.
 
 ## Earlier direct-payment demo
 
