@@ -1,0 +1,14 @@
+{
+  "name": "redzone-stellar",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "tsx --test *.test.ts",
+    "demo": "tsx demo.ts"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "17.5.0",
+    "tsx": "4.23.16"
+  }
+}
