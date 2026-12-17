@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "test": "tsx --test *.test.ts",
-    "demo": "tsx demo.ts"
+    "demo": "tsx demo.ts",
+    "verify": "tsx verify.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "17.5.0",

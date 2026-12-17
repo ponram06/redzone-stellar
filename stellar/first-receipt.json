@@ -1,0 +1,37 @@
+{
+  "hash": "bbe5531f405cb331ca870ca2e55c8d1e4c86229b57f6770a312e96e9532263c7",
+  "evidence": {
+    "challenge": "redzone/facility-v1/guarded-rule/1",
+    "network": "Test SDF Network ; September 2015",
+    "sponsor": "GBYSF54KN32JANDVIE5I7JX7JPG3VSXPJMINHNPEXHRDDFEPQLSMNAQT",
+    "player": "GBEWPGPOXPOPILMCLA7JJNQ4ZV4D7CGKRYFKEYTA4SBGZV43V2JW2CWB",
+    "amount": "1.0000000",
+    "instruction": "Go to (70, 50)",
+    "route": [
+      {
+        "x": 70,
+        "y": 50
+      }
+    ],
+    "trace": {
+      "path": [
+        {
+          "x": 8,
+          "y": 50
+        },
+        {
+          "x": 42,
+          "y": 50
+        }
+      ],
+      "breached": true,
+      "zone": "reactor",
+      "contact": {
+        "x": 42,
+        "y": 50
+      },
+      "stopped": "breach",
+      "length": 34
+    }
+  }
+}
