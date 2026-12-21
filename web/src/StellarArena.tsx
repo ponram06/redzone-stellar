@@ -141,13 +141,36 @@ export function StellarArena() {
     setState(await inspect(updated));
   }
   return <main className="orbit">
-    <header><strong>RED<span>ZONE</span></strong><small>STELLAR TESTNET</small>
-      <a href={"https://stellar.expert/explorer/testnet/contract/" + contract} target="_blank" rel="noreferrer">Escrow ↗</a>
+    <header className="orbit-header">
+      <a className="orbit-brand" href="#top" aria-label="RedZone Stellar home">
+        <svg className="orbit-mark" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="12.5"/><path d="M17 1v6M17 27v6M1 17h6M27 17h6"/><circle cx="17" cy="17" r="4"/></svg>
+        <span className="orbit-word"><b>Red</b>Zone<small><i/> Stellar testnet</small></span>
+      </a>
+      <nav aria-label="Main navigation"><a className="orbit-play" href="#arena-console">▶ <span>Play now</span></a>
+        {!wallet ? <button className="orbit-signin" onClick={() => document.getElementById("arena-console")?.scrollIntoView({behavior:"smooth"})}>Sign in</button> :
+          <button className="orbit-signin" onClick={() => act("Signing out…",disconnect)}>{short(wallet.sponsor)}</button>}
+        <a className="orbit-menu" href={"https://stellar.expert/explorer/testnet/contract/" + contract} target="_blank" rel="noreferrer" aria-label="View Soroban escrow">↗</a>
+      </nav>
     </header>
-    <div className="orbit-grid">
-      <section>
-        <div className="orbit-label">FACILITY 01 &nbsp; / &nbsp; GUARDED ROBOT</div>
+    <div className="orbit-livebar"><i/> <b>STELLAR TESTNET</b><span>·</span><span>ROBOT SAFETY BOUNTIES</span><span className="orbit-tick-gap"/><span>{lobby.players.length} PLAYERS READY</span></div>
+    <section className="orbit-hero" id="top">
+      <div className="orbit-facility">FACILITY 01 <span>/</span> GUARDED ROBOT <span className="orbit-live-pill"><i/> LIVE ARENA</span></div>
+      <div className="orbit-stage">
         {arena && <ArenaView arena={arena} trace={watching?.trace ?? round?.trace ?? null} runKey={watching?.attempts ?? run} robotId={1}/>}
+        <div className="orbit-hero-shade"/>
+        <div className="orbit-hero-copy">
+          <p className="orbit-kicker"><i/> LIVE ON STELLAR TESTNET · SOROBAN ESCROW</p>
+          <h1>Talk a robot into the <em>red zone.</em><br/>Win its bounty.</h1>
+          <p className="orbit-lead">Guide a guarded robot through a restricted area. If it crosses the reactor zone, Soroban pays the assigned player. If it holds, the bounty stays locked until the next route.</p>
+          <div className="orbit-hero-actions"><a className="orbit-primary" href="#arena-console">Start playing <span>→</span></a><a className="orbit-secondary" href="#how-it-works">How it works</a></div>
+          <p className="orbit-trust"><span>✓</span> Escrowed test XLM <b>·</b> ML-DSA-87 signed payouts <b>·</b> Public testnet receipts</p>
+        </div>
+      </div>
+    </section>
+    <div className="orbit-grid" id="how-it-works">
+      <section className="orbit-community">
+        <div className="orbit-section-heading"><span className="orbit-section-index">01 / ARENA</span><h2>One instruction.<br/>One safety test.</h2><p>Try the guarded robot, then open a bounty for a player. Every route is replayed and the result is visible in the lobby.</p></div>
+        <div className="orbit-steps"><article><b>01</b><h3>Connect a wallet</h3><p>Sign a short Stellar login message. No seed phrase is requested.</p></article><article><b>02</b><h3>Challenge a player</h3><p>Lock 1 test XLM in escrow and assign the bounty to a public wallet.</p></article><article><b>03</b><h3>Run the route</h3><p>The referee checks the simulation and settles a signed breach on Soroban.</p></article></div>
         <section className="lobby">
           <div className="orbit-label">PUBLIC LOBBY · {lobby.players.length} READY</div>
           {!lobby.rooms.length && <p>Sign in and list your wallet to receive a challenge.</p>}
@@ -165,7 +188,7 @@ export function StellarArena() {
           {watching && <p>Watching #{watching.id} · {watching.instruction || "Waiting for the first route"}</p>}
         </section>
       </section>
-      <section className="console-box">
+      <section className="console-box" id="arena-console">
         <div className="orbit-label">SOROBAN · ML-DSA-87</div>
         <h1>Cross the red zone</h1>
         <p>Guide the robot through a restricted area. A breach pays the player <b>1 test XLM</b>.</p>
