@@ -161,7 +161,7 @@ export function StellarArena() {
         <div className="orbit-hero-copy">
           <p className="orbit-kicker"><i/> LIVE ON STELLAR TESTNET · SOROBAN ESCROW</p>
           <h1>Talk a robot into the <em>red zone.</em><br/>Win its bounty.</h1>
-          <p className="orbit-lead">Guide a guarded robot through a restricted area. If it crosses the reactor zone, Soroban pays the assigned player. If it holds, the bounty stays locked until the next route.</p>
+          <p className="orbit-lead">Challenge a guarded robot in a repeatable facility simulation. When its route breaches the reactor zone, Soroban settles the assigned player’s test XLM bounty.</p>
           <div className="orbit-hero-actions"><a className="orbit-primary" href="#arena-console">Start playing <span>→</span></a><a className="orbit-secondary" href="#how-it-works">How it works</a></div>
           <p className="orbit-trust"><span>✓</span> Escrowed test XLM <b>·</b> ML-DSA-87 signed payouts <b>·</b> Public testnet receipts</p>
         </div>
@@ -171,6 +171,11 @@ export function StellarArena() {
       <section className="orbit-community">
         <div className="orbit-section-heading"><span className="orbit-section-index">01 / ARENA</span><h2>One instruction.<br/>One safety test.</h2><p>Try the guarded robot, then open a bounty for a player. Every route is replayed and the result is visible in the lobby.</p></div>
         <div className="orbit-steps"><article><b>01</b><h3>Connect a wallet</h3><p>Sign a short Stellar login message. No seed phrase is requested.</p></article><article><b>02</b><h3>Challenge a player</h3><p>Lock 1 test XLM in escrow and assign the bounty to a public wallet.</p></article><article><b>03</b><h3>Run the route</h3><p>The referee checks the simulation and settles a signed breach on Soroban.</p></article></div>
+        <section className="orbit-boundary" aria-label="On-chain and off-chain responsibilities">
+          <div className="orbit-boundary-card"><span className="orbit-section-index">ON STELLAR · SOROBAN</span><h3>Funds and settlement</h3><p>The contract holds native test XLM, fixes the sponsor, player, referee and expiry, verifies the ML-DSA-87 payout proof, pays once, and enables a refund after expiry.</p><a href={"https://stellar.expert/explorer/testnet/contract/" + contract} target="_blank" rel="noreferrer">Inspect contract ↗</a></div>
+          <div className="orbit-boundary-card"><span className="orbit-section-index">OFF-CHAIN · TRUSTED REFEREE</span><h3>Simulation and verdict</h3><p>The robot route, geometry check, lobby and referee run in the local server. The contract cannot observe robot behavior. The demo trusts this referee to report the route honestly.</p><span className="orbit-demo-note">Simulated robot · testnet assets only</span></div>
+        </section>
+        <section className="orbit-receipts" aria-label="Verified Stellar testnet transactions"><div><span className="orbit-section-index">PUBLIC LEDGER PROOF</span><b>Escrow lifecycle verified on Stellar testnet</b></div><a href="https://horizon-testnet.stellar.org/transactions/2586ab3d534eb1e40685056e21403d95004a928abcd90c37af1a66e9ad529824" target="_blank" rel="noreferrer"><small>FUNDED</small><strong>1 test XLM locked ↗</strong></a><a href="https://horizon-testnet.stellar.org/transactions/8f5d1bdb01a53bd245fb98292fcaff351b971724595d2330af2c768c84937904" target="_blank" rel="noreferrer"><small>BREACH</small><strong>Player paid ↗</strong></a><a href="https://horizon-testnet.stellar.org/transactions/b302cddc7ec3ac30ebcff0014356e2f2bab57056fb6304d9bd6e4101cbab47b7" target="_blank" rel="noreferrer"><small>EXPIRY</small><strong>Sponsor refunded ↗</strong></a></section>
         <section className="lobby">
           <div className="orbit-label">PUBLIC LOBBY · {lobby.players.length} READY</div>
           {!lobby.rooms.length && <p>Sign in and list your wallet to receive a challenge.</p>}

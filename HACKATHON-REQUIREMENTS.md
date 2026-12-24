@@ -1,6 +1,6 @@
 # Hackathon requirements and rule audit
 
-**Checked:** 21 December 2026 against the published [official rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules) and [hackathon details](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail). The platform countdown is the official deadline clock. Rules and dates can change; recheck DoraHacks before submission.
+**Checked:** 24 December 2026 against the published [official rules](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/rules) and [hackathon details](https://dorahacks.io/hackathon/stellar-hacks-full-orbit/detail). The platform countdown is the official deadline clock. Rules and dates can change; recheck DoraHacks before submission.
 
 ## Status at a glance
 
@@ -8,14 +8,14 @@
 | --- | --- | --- |
 | Public source repository | Met | [GitHub repository](https://github.com/ponram06/redzone-stellar) |
 | Runs on Stellar testnet and has public contract/transaction references | Met in committed evidence | Deployed Soroban contract and payout/refund receipts in [README](README.md#see-the-bounty-settle) and `stellar/hybrid-escrow.json` |
-| Clear setup and run instructions or live link | Met | Local install and arena launch in [README](README.md#run-locally). No public live URL is deployed. |
+| Clear setup and run instructions or live link | Met | Local install and arena launch in [README](README.md#how-to-run). No public live URL is deployed. |
 | Public entry submitted on DoraHacks before deadline | **Not verified / still required** | Publish/save the BUIDL under the approved account and confirm the saved entry has the repo, summary and evidence links. |
 | Only in-window implementation represented as new work | Documented boundary | [Baseline and commit history](HACKATHON.md#development-boundary-and-attribution). The inherited work is identified separately. |
 | Eligibility for entrant and payee | User-confirmed, cannot independently verify | See Section 3 notes below. Preserve ability to satisfy winner identity and payment checks if selected. |
 | Optional demo video | Optional, absent | A short real walkthrough could help judges verify the flow, but it is not a submission requirement. |
 | Public production deployment | Optional for published requirement, absent | The documented localhost flow is the run path. A public HTTPS endpoint has not been deployed or validated. |
 
-**Assessment:** The repository contains the technical pieces named by the published Submission Requirements: public code, Stellar testnet operation evidenced by real transaction hashes and a contract ID, and clear setup instructions. The DoraHacks submission is not evidenced by this repository and remains a required external action. This checklist cannot certify entrant eligibility or guarantee a judging result.
+**Assessment:** The public demo homepage now explains the user flow, distinguishes Soroban settlement from the off-chain referee, and links to verified funding, payout and refund transactions. The repository contains the technical pieces named by the published Submission Requirements: public code, Stellar testnet operation evidenced by real transaction hashes and a contract ID, and clear setup instructions. The DoraHacks submission is not evidenced by this repository and remains a required external action. This checklist cannot certify entrant eligibility or guarantee a judging result.
 
 ## Published eligibility conditions
 

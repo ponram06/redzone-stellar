@@ -24,7 +24,7 @@ The recorded escrow run funds one bounty, records an unauthorized funding attemp
 
 Other browser receipts cover local wallet arena payout/refund, the simulated Freighter messaging integration, and three-browser multiplayer with a player-only payout. See [browser evidence and reproducibility commands](#browser-arena-and-multiplayer).
 
-## Run locally
+## How to run
 
 Requirements: Node.js 24, npm, and network access to Stellar testnet. From the repository root:
 
