@@ -13,9 +13,9 @@ const browser = await chromium.launch({
   args: ["--use-gl=swiftshader", "--enable-webgl"],
 });
 const context = await browser.newContext({
-  viewport: { width: 1600, height: 900 },
+  viewport: { width: 1280, height: 720 },
   deviceScaleFactor: 1,
-  recordVideo: { dir: outputDir, size: { width: 1600, height: 900 } },
+  recordVideo: { dir: outputDir, size: { width: 1280, height: 720 } },
 });
 const page = await context.newPage();
 page.on("pageerror", (error) => console.error("Page error:", error.message));
@@ -28,22 +28,22 @@ async function slide(key, duration) {
 try {
   await page.goto(captureUrl, { waitUntil: "domcontentloaded" });
   await page.locator(".film-scene canvas").waitFor({ timeout: 30_000 });
-  await page.waitForTimeout(8500);
-  await slide("opening", 4500);
-  await slide("facility", 6500);
+  await page.waitForTimeout(5000);
+  await slide("opening", 3500);
+  await slide("facility", 5000);
 
   // A slow camera move across the real 3D scene, using the renderer's existing orbit controls.
   await page.mouse.move(1120, 470);
   await page.mouse.down();
   await page.mouse.move(940, 445, { steps: 36 });
   await page.mouse.up();
-  await page.waitForTimeout(1600);
+  await page.waitForTimeout(1000);
 
-  await slide("funding", 7000);
-  await slide("breach", 11_000);
-  await slide("paid", 9500);
-  await slide("refund", 7000);
-  await slide("closing", 7000);
+  await slide("funding", 4500);
+  await slide("breach", 8000);
+  await slide("paid", 7000);
+  await slide("refund", 4500);
+  await slide("closing", 5000);
 } finally {
   const video = page.video();
   await context.close();
