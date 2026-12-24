@@ -117,7 +117,9 @@ Keep the generated local key material and receipts out of public commits. The co
 
 ## Public HTTPS host
 
-A dedicated HTTPS host can be configured with `ARENA_ORIGIN` and the example [Caddy reverse proxy](stellar/Caddyfile.example). The local host-mode test checks request-origin handling. A public TLS service has not been deployed or tested. Sessions, rooms and referee keys are process-local; restarting clears sessions and rotates the referee. Existing deposits remain refundable after expiry.
+The repository includes a Render Blueprint in [`render.yaml`](render.yaml) and a dedicated [Stellar Dockerfile](Dockerfile.stellar). The hosted server uses Render's `RENDER_EXTERNAL_URL` and `PORT`, serves the website and arena API from the same HTTPS origin, and binds to the container's public interface. It only enables the funded testnet-wallet flow; the local temporary test wallet is disabled on a public host.
+
+Render's free web service can sleep when idle and its filesystem is ephemeral. Sessions, rooms and referee keys are process-local, so a restart clears sessions and rotates the referee. Existing deposits remain refundable after expiry. For a local dedicated HTTPS host instead, set `ARENA_ORIGIN` and use the example [Caddy reverse proxy](stellar/Caddyfile.example). The public-origin test checks request-origin handling.
 
 ## Scope and limitations
 

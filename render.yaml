@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: redzone-stellar-demo
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.stellar
+    dockerContext: .
+    healthCheckPath: /facility
+    autoDeploy: true

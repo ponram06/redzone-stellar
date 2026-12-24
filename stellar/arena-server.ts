@@ -9,9 +9,10 @@ import { replay } from "./replay.js";
 
 const deployment = JSON.parse(readFileSync(new URL("./hybrid.json", import.meta.url), "utf8"));
 const escrow = new Contract(deployment.contract);
-const port = Number(process.env.ARENA_PORT ?? 5231);
-const local = !process.env.ARENA_ORIGIN;
-const origin = process.env.ARENA_ORIGIN || "http://127.0.0.1:" + port;
+const port = Number(process.env.ARENA_PORT ?? process.env.PORT ?? 5231);
+const externalUrl = process.env.RENDER_EXTERNAL_URL;
+const local = !process.env.ARENA_ORIGIN && !externalUrl;
+const origin = process.env.ARENA_ORIGIN || externalUrl || "http://127.0.0.1:" + port;
 if (!local && (new URL(origin).origin !== origin || !origin.startsWith("https://")))
   throw Error("ARENA_ORIGIN must be an HTTPS origin without a trailing slash");
 const auth = new Sessions(origin);
@@ -201,7 +202,8 @@ const app = createServer(async (req,res) => {
     res.writeHead(e instanceof AccessError ? e.status : 400,{"Content-Type":"text/plain"}).end(message);
   }
 });
-app.listen(port,"127.0.0.1",() => {
+const host = process.env.ARENA_HOST || (local ? "127.0.0.1" : "0.0.0.0");
+app.listen(port,host,() => {
   const address = app.address();
   console.log("RedZone Stellar", origin, typeof address === "object" && address?.port);
 });
